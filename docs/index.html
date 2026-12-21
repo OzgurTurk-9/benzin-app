@@ -13,6 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
   :root { color-scheme: light dark; }
   body { font: 17px -apple-system, system-ui, sans-serif; margin: 0; background: #e6ebee; color: #000;
@@ -42,6 +43,31 @@
                   border-radius: 10px; border: 1px solid #bbb; background: transparent; color: inherit; }
   .dialog .menu button { box-shadow: none; background: #e6ebee; }
   .foot { text-align: center; margin-top: 14px; }
+  #map { height: calc(100vh - 170px); min-height: 360px; border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  [hidden] { display: none !important; }
+  .pin { transform: translate(0, 0); background: #fff; color: #000; font: 600 13px -apple-system, system-ui, sans-serif;
+         border: 2px solid #ff8c1a; border-radius: 10px; padding: 2px 6px; white-space: nowrap; width: max-content;
+         box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #999; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  #mapView { position: relative; }
+  #fuelPick { position: absolute; top: 10px; right: 10px; z-index: 650; display: flex; background: #fff;
+              border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.3); overflow: hidden; }
+  #fuelPick button { flex: none; box-shadow: none; border-radius: 0; padding: 7px 11px; font-size: 14px; background: #fff; color: #168acd; }
+  #fuelPick button.on { background: #168acd; color: #fff; }
+  .pin.best { border-color: #34c759; background: #34c759; color: #fff; }
+  .pop { font-size: 14px; line-height: 1.4; }
+  .pop table { margin: 6px 0; border-collapse: collapse; }
+  .pop td { padding: 1px 10px 1px 0; }
+  .pop tr.cheap td { color: #1e8e3e; }
+  .leaflet-container a { color: #168acd; }
+  @media (min-width: 900px) {
+    main { max-width: 1200px; }
+    .views { display: grid; grid-template-columns: 480px 1fr; gap: 16px; align-items: start; }
+    #mapView[hidden] { display: block !important; }
+    #listView[hidden] { display: block !important; }
+    #toggleView { display: none; }
+    #map { height: calc(100vh - 140px); }
+  }
   @media (prefers-color-scheme: dark) {
     body { background: #0e1621; color: #fff; }
     .msg, button, .dialog form { background: #182533; }
@@ -52,9 +78,16 @@
 </head>
 <body>
 <main>
-  <div class="msg" id="msg"><p class="head">⛽ Fiyatlar yükleniyor…</p></div>
+  <div class="views">
+    <div id="listView"><div class="msg" id="msg"><p class="head">⛽ Fiyatlar yükleniyor…</p></div></div>
+    <div id="mapView" hidden>
+      <div id="map"></div>
+      <div id="fuelPick"><button type="button" data-fuel="e5">E5</button><button type="button" data-fuel="e10">E10</button><button type="button" data-fuel="vpower">V-Power</button></div>
+    </div>
+  </div>
   <div class="menu">
     <button id="refresh" type="button">🔄 Yenile</button>
+    <button id="toggleView" type="button">🗺️ Harita</button>
     <button id="settings" type="button">⚙️ API anahtarı</button>
   </div>
   <p class="foot small">Veri: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> (CC BY 4.0), find.shell.com</p>
@@ -73,6 +106,8 @@
     </div>
   </form>
 </div>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script src="app.js"></script>
+<script src="map.js"></script>
 </body>
 </html>
