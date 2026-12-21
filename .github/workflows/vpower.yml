@@ -1,0 +1,39 @@
+# V-Power fiyatlarını toplar ve `veri` dalına vpower.json olarak koyar.
+# PWA bu dosyayı okur (find.shell.com tarayıcıdan doğrudan okunamıyor).
+name: V-Power fiyatları
+
+on:
+  schedule:
+    # Berlin 06–22 arası her 30 dk (GitHub saati UTC; GitHub bazen gecikir/atlar).
+    - cron: "*/30 5-21 * * *"
+  workflow_dispatch: {}   # elle ya da cron-job.org ile tetiklemek için
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vpower
+  cancel-in-progress: false
+
+jobs:
+  vpower:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fiyatları oku
+        run: python scripts/vpower.py /tmp/vpower.json
+      - name: veri dalına yaz
+        run: |
+          mkdir /tmp/veri && cd /tmp/veri
+          git init -q -b veri
+          cp /tmp/vpower.json .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vpower.json
+          git commit -q -m "V-Power fiyatları $(date -u +%FT%TZ)"
+          # Tek commit'lik dal: geçmiş birikmez, ana dal kirlenmez.
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" veri
