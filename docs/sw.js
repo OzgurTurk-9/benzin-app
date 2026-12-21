@@ -1,6 +1,6 @@
 // Uygulama dosyalarını önbelleğe alır: internet yokken de açılır.
 // Önce ağ denenir (güncellemeler hemen gelsin), olmazsa önbellek. Fiyat istekleri önbelleğe alınmaz.
-const CACHE = "benzin-v1"
+const CACHE = "benzin-v2"
 const FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"]
 
 self.addEventListener("install", (e) => {

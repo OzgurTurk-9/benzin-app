@@ -173,6 +173,8 @@ function fuelBlock(fuel, offers, note, extra) {
     : note === "day" ? ` <span class="badge">Günün en düşüğü</span>` : ""
   let html = `<p><b>${FUELS[fuel]}</b>: <span class="price">${best.price.toFixed(3)} €</span>${badge}` +
     `<br>📍 ${mapsLink(best)} (${best.dist.toFixed(0)} km)`
+  const same = offers.filter((o) => o !== best && Math.abs(o.price - best.price) < 1e-9).length
+  if (same) html += `<br><span class="small">${same} Shell istasyonunda daha aynı fiyat (en yakını gösteriliyor)</span>`
   if (rec !== best && rec.price !== best.price) {
     const diff = (rec.price - best.price) * 100
     html += `<br>🏠 Daha yakın: ${rec.price.toFixed(3)} € (+${diff.toFixed(0)} ct, ${rec.dist.toFixed(0)} km)` +
