@@ -1,7 +1,8 @@
 // Uygulama dosyalarını önbelleğe alır: internet yokken de açılır.
 // Önce ağ denenir (güncellemeler hemen gelsin), olmazsa önbellek. Fiyat istekleri önbelleğe alınmaz.
-const CACHE = "benzin-v2"
-const FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"]
+const CACHE = "benzin-v3"
+const FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
+  "map.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css"]
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()))

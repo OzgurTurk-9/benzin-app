@@ -28,6 +28,10 @@ Adres: **https://ozgurturk-9.github.io/benzin-app/**
   sonucu `veri` dalına `vpower.json` olarak yazar; uygulama bu dosyayı okur ve ne zaman
   toplandığını gösterir. 90 dakikadan eskiyse uyarı çıkar.
 - Günün/haftanın en düşüğü telefonda saklanır (Scriptable sürümüyle aynı kural).
+- **🗺️ Harita** düğmesi istasyonları haritada gösterir (bilgisayarda liste ile yan yana). Etiket seçili
+  yakıtın (E5 / E10 / V-Power) fiyatı, yeşil = bölgedeki en ucuz. İşarete dokununca üç fiyat ve yol
+  tarifi linki çıkar. Harita OpenStreetMap + Leaflet (ücretsiz, anahtar gerekmez); Google Maps'in
+  harita API'si faturalandırma hesabı ve anahtar istediği için kullanılmadı.
 
 ### Bir kerelik kurulum
 

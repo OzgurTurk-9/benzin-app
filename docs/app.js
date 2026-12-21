@@ -242,6 +242,7 @@ async function refresh() {
     const data = await collect()
     const html = messageHtml(data)
     $("msg").innerHTML = html
+    try { updateMap(data) } catch (e) { console.log("Harita: " + e) }
     // Hiç fiyat gelmediyse son başarılı ekranı da göster (çevrimdışı vb.)
     if (Object.keys(data.offers).length) {
       localStorage.setItem(LAST_STORE, html)
