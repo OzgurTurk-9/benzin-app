@@ -1,0 +1,132 @@
+{
+ "updated": "2026-12-26T17:30:29+00:00",
+ "stations": [
+  {
+   "slug": "11139133-roedermark-frankfurter-str-70",
+   "open": true,
+   "price": 2.089,
+   "station": "Shell, Frankfurter Str. 70",
+   "place": "Roedermark",
+   "lat": 49.982663,
+   "lng": 8.823763
+  },
+  {
+   "slug": "10024704-darmstadt-pallaswiesenstr",
+   "open": true,
+   "price": 2.099,
+   "station": "Shell, Pallaswiesenstr 85",
+   "place": "Darmstadt",
+   "lat": 49.882548,
+   "lng": 8.642986
+  },
+  {
+   "slug": "10026408-darmstadt-gross-gerauer-weg",
+   "open": true,
+   "price": 2.099,
+   "station": "Shell, Gross-Gerauer-Weg 62",
+   "place": "Darmstadt",
+   "lat": 49.861019,
+   "lng": 8.643807
+  },
+  {
+   "slug": "10024195-darmstadt-frankfurter-str",
+   "open": true,
+   "price": 2.109,
+   "station": "Shell, Frankfurter Str. 121",
+   "place": "Darmstadt",
+   "lat": 49.890772,
+   "lng": 8.653502
+  },
+  {
+   "slug": "11359342-darmstadt-ruedesheimer-str",
+   "open": true,
+   "price": 2.099,
+   "station": "Shell, Ruedesheimer Str. 121-123",
+   "place": "Darmstadt",
+   "lat": 49.853178,
+   "lng": 8.64448
+  },
+  {
+   "slug": "10026380-rodgau-frankfurter-str-97",
+   "open": true,
+   "price": null,
+   "station": "Shell, Frankfurter Str. 97",
+   "place": "Rodgau 3 Niederroden",
+   "lat": 50.002044,
+   "lng": 8.864911
+  },
+  {
+   "slug": "10026403-dietzenbach-just-v-liebig-s",
+   "open": true,
+   "price": 2.119,
+   "station": "Shell, Justus-Von-Liebig-Str. 25",
+   "place": "Dietzenbach",
+   "lat": 50.002606,
+   "lng": 8.793691
+  },
+  {
+   "slug": "10051380-weiterstadt-robert-koch-str-1",
+   "open": true,
+   "price": 2.109,
+   "station": "Shell, Robert-Koch-Straße 1",
+   "place": "Weiterstadt",
+   "lat": 49.896879,
+   "lng": 8.611612
+  },
+  {
+   "slug": "10024705-darmstadt-w-rathenau-s-t",
+   "open": true,
+   "price": 2.089,
+   "station": "Shell, W.- Rathenau- S Tr. 1",
+   "place": "Darmstadt",
+   "lat": 49.816707,
+   "lng": 8.63564
+  },
+  {
+   "slug": "10025135-rodgau-weiskircher-str",
+   "open": true,
+   "price": 2.089,
+   "station": "Shell, Weiskircher Str 79",
+   "place": "Rodgau",
+   "lat": 50.03425,
+   "lng": 8.884811
+  },
+  {
+   "slug": "10026414-dieburg-frankfurter-str-105",
+   "open": true,
+   "price": 2.319,
+   "station": "Shell, Frankfurter Str. 105",
+   "place": "Dieburg",
+   "lat": 49.909065,
+   "lng": 8.849017
+  },
+  {
+   "slug": "10026312-dreieich-offenbacher-str-69",
+   "open": true,
+   "price": 2.119,
+   "station": "Shell, Offenbacher Str. 69",
+   "place": "Dreieich",
+   "lat": 50.023034,
+   "lng": 8.699142
+  },
+  {
+   "slug": "10024239-egelsbach-darmstaedter-land",
+   "open": true,
+   "price": 2.109,
+   "station": "Shell, Darmstädter Landstr. 11",
+   "place": "Egelsbach",
+   "lat": 49.969522,
+   "lng": 8.675646
+  },
+  {
+   "slug": "10026706-seeheim-jugenheim-heidelber",
+   "open": true,
+   "price": 2.089,
+   "station": "Shell, Heidelberger Str 41",
+   "place": "Seeheim-Jugenheim",
+   "lat": 49.769756,
+   "lng": 8.645129
+  }
+ ],
+ "errors": []
+}
