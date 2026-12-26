@@ -1,0 +1,28 @@
+# Her pull request'te ve main dalına gelen her değişiklikte kodu denetler.
+name: Kontrol
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: JavaScript söz dizimi
+        run: |
+          for dosya in docs/app.js docs/map.js docs/sw.js; do node --check "$dosya"; done
+          # Scriptable üst düzey await kullanır; bu yüzden modül olarak denetlenir.
+          cp Benzin.js "$RUNNER_TEMP/Benzin.mjs"
+          node --check "$RUNNER_TEMP/Benzin.mjs"
+      - name: Testler
+        run: python -m unittest discover -s tests -v

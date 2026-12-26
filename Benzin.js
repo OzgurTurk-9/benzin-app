@@ -3,19 +3,18 @@
 // icon-color: orange; icon-glyph: gas-pump;
 
 /*
- * Benzin ⛽ — Rödermark / Darmstadt Shell fiyatları (iPhone, Scriptable)
+ * Benzin ⛽: Rödermark ve Darmstadt çevresindeki Shell fiyatları (iPhone, Scriptable)
  *
- * Telegram botunun (benzin-bildirim) iPhone versiyonu. Uygulamayı açınca
- * Telegram'daki "Depo az" mesajının aynısını gösterir:
- *   - Super E5, Super E10 (Tankerkönig / MTS-K)
- *   - Shell V-Power 100 (Shell istasyon sayfaları, find.shell.com)
- *   - En ucuz istasyon + mesafeyi hesaba katan "daha yakın" öneri
+ *   - Super E5 ve Super E10: Tankerkönig (MTS-K verisi)
+ *   - Shell V-Power 100: Shell istasyon sayfaları (find.shell.com)
+ *   - En ucuz istasyon ve uzaklığı hesaba katan "daha yakın" öneri
  *   - Adrese dokununca Google Maps yol tarifi
- *   - Fiyat bugünün / bu haftanın en düşüğüyse işaret
- * Ana ekrana widget olarak da eklenebilir (3 yakıtın en ucuz fiyatı).
+ *   - Günün veya haftanın en düşük fiyatı için işaret
+ *   - Üç yakıtın en ucuz fiyatını gösteren ana ekran widget'ı
  *
- * Sunucu yok: her şey doğrudan telefondan okunur.
- * Tankerkönig API anahtarı ilk açılışta sorulur ve iPhone Anahtar Zinciri'nde saklanır.
+ * Tüm veriler doğrudan telefondan okunur, sunucu gerekmez. Tankerkönig API anahtarı
+ * ilk açılışta sorulur ve iPhone Anahtar Zinciri'nde saklanır.
+ * Kurulum: https://github.com/OzgurTurk-9/benzin-app/blob/main/belgeler/kurulum.md
  */
 
 // ---- Ayarlar -------------------------------------------------------------
@@ -27,7 +26,7 @@ const SEARCH_AREAS = [
 ]
 const FUELS = { e5: "Super E5", e10: "Super E10", vpower: "Shell V-Power 100" }
 
-// Her km uzaklık litre başına bu kadar € "pahalı" sayılır (Telegram botuyla aynı).
+// Uzaklığın bedeli: her km, litre fiyatına bu kadar € eklenmiş gibi hesaplanır.
 const KM_PENALTY = 0.003
 
 const SHELL_PAGES = [
@@ -50,12 +49,13 @@ const SHELL_URL = "https://find.shell.com/de/fuel/"
 const VPOWER_KEY = "super_premium_gasoline"
 const API_URL = "https://creativecommons.tankerkoenig.de/json/list.php"
 const KEYCHAIN_KEY = "benzin_tankerkoenig_api_key"
-const SCRIPT_URL = "scriptable:///run/" + encodeURIComponent(Script.name()) // widget dokununca
+const SCRIPT_URL = "scriptable:///run/" + encodeURIComponent(Script.name()) // widget'a dokununca açılır
 // --------------------------------------------------------------------------
 
 
 // ---- Yardımcılar ---------------------------------------------------------
 
+/** Referans noktasına (HOME) kuş uçuşu uzaklık, km. */
 function distanceKm(lat, lng) {
   if (lat == null || lng == null) return 0
   const rad = (d) => (d * Math.PI) / 180
@@ -65,6 +65,7 @@ function distanceKm(lat, lng) {
   return 6371 * 2 * Math.asin(Math.sqrt(a))
 }
 
+/** Metni HTML içine güvenle yerleştirmek için özel karakterleri dönüştürür. */
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
@@ -77,7 +78,7 @@ function titleCase(s) {
 function pad(n) { return String(n).padStart(2, "0") }
 
 function berlinNow() {
-  // Telefon Almanya saatinde; yine de tarih anahtarlarını yerel saatten üretiyoruz.
+  // Tarih anahtarları telefonun yerel saatinden üretilir.
   const d = new Date()
   const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
   // ISO hafta numarası
@@ -107,12 +108,14 @@ async function getText(url) {
 
 // ---- Veri toplama --------------------------------------------------------
 
+/** İstasyon adı; adın içinde geçmiyorsa sokak ve kapı numarası eklenir. */
 function stationLabel(st) {
   const name = (st.name || "Shell").trim()
   const street = `${st.street || ""} ${st.houseNumber || ""}`.trim()
   return !street || name.includes(st.street || "") ? name : `${name}, ${street}`
 }
 
+/** Arama alanlarındaki açık Shell istasyonlarının E5 ve E10 fiyatlarını okur. */
 async function fetchTankerkoenig(apiKey) {
   const stations = {}
   for (const area of SEARCH_AREAS) {
@@ -139,6 +142,7 @@ async function fetchTankerkoenig(apiKey) {
   return offers
 }
 
+/** Shell istasyon sayfasındaki gömülü JSON'dan V-Power teklifini çıkarır; kapalı veya fiyatsızsa null. */
 function parseShellPage(page) {
   const m = page.match(/<script data-page="app" type="application\/json">([\s\S]*?)<\/script>/)
   if (!m) throw new Error("Shell sayfa yapısı değişmiş")
@@ -157,6 +161,7 @@ function parseShellPage(page) {
   }
 }
 
+/** V-Power fiyatlarını okur; tek bir sayfanın hatası diğerlerini etkilemez. */
 async function fetchVpower() {
   const results = await Promise.all(SHELL_PAGES.map(async (slug) => {
     try {
@@ -170,11 +175,13 @@ async function fetchVpower() {
   return results.filter((r) => r.offer).map((r) => r.offer)
 }
 
+/** En ucuz teklif; fiyatlar eşitse yakın olan. */
 function cheapest(offers) {
   return offers.reduce((b, o) => (!b || o.price < b.price ||
     (o.price === b.price && o.dist < b.dist) ? o : b), null)
 }
 
+/** Uzaklık da fiyata katıldığında (KM_PENALTY) en uygun teklif. */
 function recommended(offers) {
   const score = (o) => o.price + KM_PENALTY * o.dist
   return offers.reduce((b, o) => (!b || score(o) < score(b) ||
@@ -222,8 +229,9 @@ function updateRecords(state, best, now) {
 }
 
 
-// ---- Mesaj (Telegram'daki gibi) -------------------------------------------
+// ---- Liste ekranı ---------------------------------------------
 
+/** Google Maps yol tarifi adresi. */
 function mapsUrl(o) {
   const dest = o.lat != null ? `${o.lat},${o.lng}` : `${o.station}, ${o.place}`
   return "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" +
@@ -234,6 +242,7 @@ function mapsLink(o) {
   return `<a href="${esc(mapsUrl(o))}">${esc(o.station)}, ${esc(o.place)}</a>`
 }
 
+/** Tek bir yakıt türünün liste ekranındaki bölümü. */
 function fuelBlock(fuel, offers, note) {
   const best = cheapest(offers), rec = recommended(offers)
   const badge = note === "week" ? ` <span class="badge">Haftanın en düşüğü</span>`
@@ -286,8 +295,8 @@ function pageHtml(bodyHtml) {
 async function askApiKey() {
   const a = new Alert()
   a.title = "Tankerkönig API anahtarı"
-  a.message = "E5 ve E10 fiyatları için gerekli. Telegram botunda kullandığın anahtarın aynısı. " +
-    "Anahtar sadece bu iPhone'un Anahtar Zinciri'nde saklanır."
+  a.message = "E5 ve E10 fiyatları için gereklidir. Ücretsiz anahtar: creativecommons.tankerkoenig.de. " +
+    "Anahtar yalnızca bu iPhone'un Anahtar Zinciri'nde saklanır."
   a.addTextField("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     Keychain.contains(KEYCHAIN_KEY) ? Keychain.get(KEYCHAIN_KEY) : "")
   a.addAction("Kaydet")
@@ -302,6 +311,7 @@ async function askApiKey() {
 
 // ---- Veriyi topla ---------------------------------------------------------
 
+/** Tüm fiyatları okur; bir kaynak hata verirse diğeri yine gösterilir. */
 async function collect() {
   const now = berlinNow()
   const offers = {}, warnings = []
