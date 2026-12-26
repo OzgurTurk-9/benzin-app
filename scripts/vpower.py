@@ -1,8 +1,9 @@
 """Shell V-Power 100 fiyatlarını find.shell.com'dan okuyup JSON'a yazar.
 
-PWA (docs/) bu sayfaları tarayıcıdan okuyamıyor (find.shell.com CORS izni vermiyor),
-o yüzden GitHub Actions bu betiği çalıştırıp sonucu `veri` dalına koyuyor.
-Kullanım: python scripts/vpower.py vpower.json
+find.shell.com tarayıcıdan erişime izin vermediği (CORS) için web uygulaması bu sayfaları
+doğrudan okuyamaz. GitHub Actions bu betiği çalıştırır ve sonucu `veri` dalına yazar.
+
+Kullanım: python3 scripts/vpower.py vpower.json
 """
 import json
 import re
@@ -10,7 +11,7 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 
-# Benzin.js ve Telegram botuyla aynı istasyonlar.
+# Benzin.js içindeki listeyle aynı kalmalıdır.
 SHELL_PAGES = [
     "11139133-roedermark-frankfurter-str-70",
     "10024704-darmstadt-pallaswiesenstr",
@@ -33,10 +34,12 @@ PAGE_RE = re.compile(r'<script data-page="app" type="application/json">(.*?)</sc
 
 
 def title_case(s):
+    """BÜYÜK HARFLİ adresleri okunur hale getirir."""
     return re.sub(r"(^|[\s\-.])(\w)", lambda m: m.group(1) + m.group(2).upper(), s.lower())
 
 
 def read_station(slug):
+    """Tek bir istasyon sayfasını okur; fiyat yoksa `price` None olur."""
     req = urllib.request.Request(SHELL_URL + slug, headers={"User-Agent": "Mozilla/5.0 benzin-app"})
     with urllib.request.urlopen(req, timeout=20) as r:
         page = r.read().decode("utf-8")
@@ -66,7 +69,7 @@ def main():
     for slug in SHELL_PAGES:
         try:
             stations.append(read_station(slug))
-        except Exception as e:  # tek istasyon hatası diğerlerini durdurmasın
+        except Exception as e:  # tek istasyonun hatası diğerlerini durdurmamalı
             errors.append(f"{slug}: {e}")
             print(f"Okunamadı {slug}: {e}", file=sys.stderr)
     if not stations:

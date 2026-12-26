@@ -1,8 +1,7 @@
 /*
- * Harita görünümü: Shell istasyonları OpenStreetMap üzerinde (Leaflet).
- * Google Maps JS API anahtar + faturalandırma istediği için ücretsiz OSM kullanılıyor;
- * yol tarifi linkleri yine Google Maps'e gider.
- * app.js her yenilemede updateMap(data) çağırır.
+ * Harita ekranı: Shell istasyonlarını OpenStreetMap üzerinde gösterir (Leaflet).
+ * Yol tarifi bağlantıları Google Maps'i açar.
+ * app.js her yenilemede updateMap(data) işlevini çağırır.
  */
 "use strict"
 
@@ -29,6 +28,7 @@ function stationsFromOffers(offers) {
   return list
 }
 
+/** Haritayı ilk kullanımda oluşturur. */
 function ensureMap() {
   if (map) return map
   map = L.map("map", { zoomControl: true, attributionControl: true })
@@ -41,6 +41,7 @@ function ensureMap() {
   return map
 }
 
+/** İstasyon etiketlerini son okunan fiyatlarla yeniden çizer. */
 function drawMap() {
   const data = lastMapData
   if (!data || $("mapView").hidden && !wideLayout()) return
@@ -77,7 +78,7 @@ function drawMap() {
     points.push([st.lat, st.lng])
   }
   L.circleMarker([HOME.lat, HOME.lng], { radius: 6, color: "#168acd", fillOpacity: 1 })
-    .bindTooltip("Ev / referans noktası").addTo(layer)
+    .bindTooltip("Uzaklıkların ölçüldüğü nokta").addTo(layer)
   points.push([HOME.lat, HOME.lng])
   if (!drawMap.fitted && points.length > 1) {
     map.fitBounds(points, { padding: [50, 40] })
@@ -85,6 +86,7 @@ function drawMap() {
   }
 }
 
+/** Geniş ekranda liste ve harita yan yana durur. */
 function wideLayout() { return window.matchMedia("(min-width: 900px)").matches }
 
 function updateMap(data) {

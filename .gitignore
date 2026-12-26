@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+
+# Yerelde toplanan fiyat verisi (yayımlanan kopya `veri` dalındadır)
+vpower.json
+
+# İşletim sistemi ve düzenleyici dosyaları
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

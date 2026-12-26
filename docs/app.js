@@ -1,22 +1,25 @@
 /*
- * Benzin ⛽ — PWA sürümü (Benzin.js / Scriptable sürümünün aynısı, tarayıcıda).
- *   - Super E5, Super E10: Tankerkönig, doğrudan telefondan (API anahtarı cihazda saklanır)
- *   - Shell V-Power 100: GitHub Actions'ın topladığı vpower.json (`veri` dalı),
- *     çünkü find.shell.com tarayıcıdan doğrudan okunamıyor (CORS).
+ * Benzin ⛽: web uygulaması (PWA)
+ *
+ *   - Super E5 ve Super E10: doğrudan Tankerkönig'den okunur (API anahtarı cihazda saklanır).
+ *   - Shell V-Power 100: GitHub Actions'ın `veri` dalına yazdığı vpower.json dosyasından okunur,
+ *     çünkü find.shell.com tarayıcıdan erişime izin vermez (CORS).
+ *
+ * Bu dosya değişince sürüm numarasını artırın: belgeler/mimari.md
  */
 "use strict"
 
-// ---- Ayarlar (Benzin.js ve Telegram botuyla aynı) -------------------------
+// ---- Ayarlar (ortak olanlar Benzin.js ile aynı kalmalıdır) -------------
 const HOME = { lat: 49.982663, lng: 8.823763 } // Shell Rödermark, Frankfurter Str. 70
 const SEARCH_AREAS = [
   { name: "Rödermark", lat: 49.9770, lng: 8.8280, rad: 10 },
   { name: "Darmstadt", lat: 49.8728, lng: 8.6512, rad: 10 },
 ]
 const FUELS = { e5: "Super E5", e10: "Super E10", vpower: "Shell V-Power 100" }
-const KM_PENALTY = 0.003 // her km uzaklık litre başına bu kadar € "pahalı" sayılır
+const KM_PENALTY = 0.003 // uzaklığın bedeli: her km, litre fiyatına bu kadar € eklenmiş gibi hesaplanır
 const API_URL = "https://creativecommons.tankerkoenig.de/json/list.php"
 const VPOWER_URL = "https://raw.githubusercontent.com/OzgurTurk-9/benzin-app/veri/vpower.json"
-const VPOWER_STALE_MIN = 90 // bundan eski V-Power verisinde uyarı göster
+const VPOWER_STALE_MIN = 90 // V-Power verisi bundan eskiyse uyarı gösterilir (dakika)
 const KEY_STORE = "benzin_tankerkoenig_api_key"
 const STATE_STORE = "benzin_state"
 const LAST_STORE = "benzin_last"
@@ -24,6 +27,7 @@ const LAST_STORE = "benzin_last"
 
 const $ = (id) => document.getElementById(id)
 
+/** Referans noktasına (HOME) kuş uçuşu uzaklık, km. */
 function distanceKm(lat, lng) {
   if (lat == null || lng == null) return 0
   const rad = (d) => (d * Math.PI) / 180
@@ -33,6 +37,7 @@ function distanceKm(lat, lng) {
   return 6371 * 2 * Math.asin(Math.sqrt(a))
 }
 
+/** Metni HTML içine güvenle yerleştirmek için özel karakterleri dönüştürür. */
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
@@ -74,12 +79,14 @@ async function getJSON(url) {
 
 // ---- Veri toplama ----------------------------------------------------------
 
+/** İstasyon adı; adın içinde geçmiyorsa sokak ve kapı numarası eklenir. */
 function stationLabel(st) {
   const name = (st.name || "Shell").trim()
   const street = `${st.street || ""} ${st.houseNumber || ""}`.trim()
   return !street || name.includes(st.street || "") ? name : `${name}, ${street}`
 }
 
+/** Arama alanlarındaki açık Shell istasyonlarının E5 ve E10 fiyatlarını okur. */
 async function fetchTankerkoenig(apiKey) {
   const stations = {}
   for (const area of SEARCH_AREAS) {
@@ -106,6 +113,7 @@ async function fetchTankerkoenig(apiKey) {
   return offers
 }
 
+/** GitHub Actions'ın topladığı V-Power fiyatlarını ve toplanma zamanını okur. */
 async function fetchVpower() {
   const data = await getJSON(`${VPOWER_URL}?t=${Date.now()}`)
   const offers = (data.stations || [])
@@ -117,11 +125,13 @@ async function fetchVpower() {
   return { offers, updated: new Date(data.updated) }
 }
 
+/** En ucuz teklif; fiyatlar eşitse yakın olan. */
 function cheapest(offers) {
   return offers.reduce((b, o) => (!b || o.price < b.price ||
     (o.price === b.price && o.dist < b.dist) ? o : b), null)
 }
 
+/** Uzaklık da fiyata katıldığında (KM_PENALTY) en uygun teklif. */
 function recommended(offers) {
   const score = (o) => o.price + KM_PENALTY * o.dist
   return offers.reduce((b, o) => (!b || score(o) < score(b) ||
@@ -135,7 +145,7 @@ function loadState() {
   try { return JSON.parse(localStorage.getItem(STATE_STORE)) || {} } catch (e) { return {} }
 }
 
-/** Benzin.js ile aynı kural: şu anki fiyat bugün/bu hafta görülen en düşüğe eşit ya da altındaysa işaret. */
+/** Rekorları günceller; bugün veya bu hafta görülen en düşük fiyata eşit ya da altındaki yakıtları işaretler. */
 function updateRecords(state, best, now) {
   const notes = {}
   for (const [period, key] of [["day", now.day], ["week", now.week]]) {
@@ -155,8 +165,9 @@ function updateRecords(state, best, now) {
 }
 
 
-// ---- Mesaj (Telegram'daki gibi) --------------------------------------------
+// ---- Liste ekranı ----------------------------------------------
 
+/** Google Maps yol tarifi adresi. */
 function mapsUrl(o) {
   const dest = o.lat != null ? `${o.lat},${o.lng}` : `${o.station}, ${o.place}`
   return "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" +
@@ -167,6 +178,7 @@ function mapsLink(o) {
   return `<a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">${esc(o.station)}, ${esc(o.place)}</a>`
 }
 
+/** Tek bir yakıt türünün liste ekranındaki bölümü. */
 function fuelBlock(fuel, offers, note, extra) {
   const best = cheapest(offers), rec = recommended(offers)
   const badge = note === "week" ? ` <span class="badge">Haftanın en düşüğü</span>`
@@ -174,7 +186,7 @@ function fuelBlock(fuel, offers, note, extra) {
   let html = `<p><b>${FUELS[fuel]}</b>: <span class="price">${best.price.toFixed(3)} €</span>${badge}` +
     `<br>📍 ${mapsLink(best)} (${best.dist.toFixed(0)} km)`
   const same = offers.filter((o) => o !== best && Math.abs(o.price - best.price) < 1e-9).length
-  if (same) html += `<br><span class="small">${same} Shell istasyonunda daha aynı fiyat (en yakını gösteriliyor)</span>`
+  if (same) html += `<br><span class="small">Aynı fiyat ${same} Shell istasyonunda daha var (en yakını gösteriliyor)</span>`
   if (rec !== best && rec.price !== best.price) {
     const diff = (rec.price - best.price) * 100
     html += `<br>🏠 Daha yakın: ${rec.price.toFixed(3)} € (+${diff.toFixed(0)} ct, ${rec.dist.toFixed(0)} km)` +
@@ -184,6 +196,7 @@ function fuelBlock(fuel, offers, note, extra) {
   return html + "</p>"
 }
 
+/** Tüm fiyatları okur; bir kaynak hata verirse diğeri yine gösterilir. */
 async function collect() {
   const now = nowKeys()
   const offers = {}, warnings = []
@@ -202,7 +215,7 @@ async function collect() {
     const ageMin = (Date.now() - vpUpdated) / 60000
     if (ageMin > VPOWER_STALE_MIN) {
       const age = ageMin < 120 ? `${Math.round(ageMin)} dk` : `${Math.round(ageMin / 60)} saat`
-      warnings.push(`V-Power fiyatı ${age} önce toplandı (GitHub henüz güncellemedi).`)
+      warnings.push(`V-Power fiyatı ${age} önce toplandı, güncel olmayabilir.`)
     }
   } else warnings.push(`V-Power okunamadı: ${vp.reason.message || vp.reason}`)
 
